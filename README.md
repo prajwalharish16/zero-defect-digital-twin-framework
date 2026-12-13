@@ -16,7 +16,7 @@ flowchart LR
     C --> D["Extraction and coding<br/>extract, code, category, theme"]
     D --> E["Thematic analysis<br/>6 phases, 6 themes"]
     E --> F["Framework<br/>and barriers"]
-    F --> G["Recommendations<br/>and future research"]
+    F --> G["Advice for practice<br/>and future research"]
     style A fill:#2563C9,color:#FFFFFF,stroke:#2563C9
     style B fill:#0F7B6C,color:#FFFFFF,stroke:#0F7B6C
     style C fill:#0F7B6C,color:#FFFFFF,stroke:#0F7B6C
