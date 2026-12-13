@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" width="720" height="420" role="img" aria-labelledby="t d">
+  <title id="t">Conceptual framework: digital twin capabilities, adaptive quality control, zero-defect outcomes</title>
+  <desc id="d">Three boxes in a row joined by arrows. Digital twin capabilities (real-time data integration, virtual representation, simulation, predictive analytics, traceability, decision support) lead to adaptive quality control processes (real-time monitoring, defect prediction, deviation detection, traceability, feedback, preventive decision making), which lead to zero-defect manufacturing outcomes (early defect detection, less rework and scrap, process stability, traceability, lower warranty risk, product reliability). A bar below lists implementation barriers that can weaken the links between the boxes.</desc>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#8A929B"/>
+    </marker>
+    <style>
+      text { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; fill: #FFFFFF; text-anchor: middle; }
+      .h { font-size: 15px; font-weight: 600; }
+      .r { font-size: 12px; font-weight: 400; font-style: italic; }
+      .i { font-size: 13px; font-weight: 400; }
+      .arrow { stroke: #8A929B; stroke-width: 2.5; fill: none; marker-end: url(#ah); }
+      .link { stroke: #8A929B; stroke-width: 2; stroke-dasharray: 5 4; fill: none; marker-end: url(#ah); }
+    </style>
+  </defs>
+  <rect x="10"  y="20" width="210" height="250" rx="10" fill="#2563C9"/>
+  <rect x="255" y="20" width="210" height="250" rx="10" fill="#0F7B6C"/>
+  <rect x="500" y="20" width="210" height="250" rx="10" fill="#7A4FC2"/>
+
+  <text class="h" x="115" y="46">Digital twin</text>
+  <text class="h" x="115" y="66">capabilities</text>
+  <text class="r" x="115" y="88">independent variable</text>
+  <text class="i" x="115" y="120">Real-time data integration</text>
+  <text class="i" x="115" y="145">Virtual representation</text>
+  <text class="i" x="115" y="170">Simulation</text>
+  <text class="i" x="115" y="195">Predictive analytics</text>
+  <text class="i" x="115" y="220">Traceability</text>
+  <text class="i" x="115" y="245">Decision support</text>
+
+  <text class="h" x="360" y="46">Adaptive quality</text>
+  <text class="h" x="360" y="66">control processes</text>
+  <text class="r" x="360" y="88">mediating variable</text>
+  <text class="i" x="360" y="120">Real-time monitoring</text>
+  <text class="i" x="360" y="145">Defect prediction</text>
+  <text class="i" x="360" y="170">Deviation detection</text>
+  <text class="i" x="360" y="195">Traceability</text>
+  <text class="i" x="360" y="220">Feedback</text>
+  <text class="i" x="360" y="245">Preventive decision making</text>
+
+  <text class="h" x="605" y="46">Zero-defect</text>
+  <text class="h" x="605" y="66">manufacturing outcomes</text>
+  <text class="r" x="605" y="88">dependent variable</text>
+  <text class="i" x="605" y="120">Early defect detection</text>
+  <text class="i" x="605" y="145">Less rework and scrap</text>
+  <text class="i" x="605" y="170">Process stability</text>
+  <text class="i" x="605" y="195">Traceability</text>
+  <text class="i" x="605" y="220">Lower warranty risk</text>
+  <text class="i" x="605" y="245">Product reliability</text>
+
+  <path class="arrow" d="M222 145 H251"/>
+  <path class="arrow" d="M467 145 H496"/>
+
+  <rect x="10" y="305" width="700" height="105" rx="10" fill="#9A5B00"/>
+  <text class="h" x="360" y="334">Implementation barriers (contextual limiting factors)</text>
+  <text class="i" x="360" y="361">Data integration problems · Legacy systems · Poor data quality · System complexity</text>
+  <text class="i" x="360" y="384">Cybersecurity risks · High cost · Unclear business justification · Skills gaps</text>
+  <path class="link" d="M237 303 V162"/>
+  <path class="link" d="M482 303 V162"/>
+</svg>

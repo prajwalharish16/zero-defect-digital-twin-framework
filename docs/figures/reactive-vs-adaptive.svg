@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 270" width="720" height="270" role="img" aria-labelledby="t d">
+  <title id="t">Traditional quality control versus adaptive quality control</title>
+  <desc id="d">Two boxes joined by an arrow. Traditional quality control is reactive: final and sample-based inspection, statistical process control and corrective action find defects after production. Adaptive quality control is preventive: real-time monitoring and prediction, simulation and traceability, feedback and preventive decisions act earlier. A bar below states that adaptive quality control extends inspection, statistical process control and root cause analysis and does not replace them.</desc>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#8A929B"/>
+    </marker>
+    <style>
+      text { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; fill: #FFFFFF; text-anchor: middle; }
+      .h { font-size: 15px; font-weight: 600; }
+      .r { font-size: 12px; font-weight: 400; font-style: italic; }
+      .i { font-size: 13px; font-weight: 400; }
+      .arrow { stroke: #8A929B; stroke-width: 2.5; fill: none; marker-end: url(#ah); }
+    </style>
+  </defs>
+  <rect x="10"  y="20" width="300" height="165" rx="10" fill="#2563C9"/>
+  <rect x="410" y="20" width="300" height="165" rx="10" fill="#0F7B6C"/>
+
+  <text class="h" x="160" y="46">Traditional quality control</text>
+  <text class="r" x="160" y="68">reactive: finds defects after production</text>
+  <text class="i" x="160" y="105">Final and sample-based inspection</text>
+  <text class="i" x="160" y="130">Statistical process control (SPC)</text>
+  <text class="i" x="160" y="155">Corrective action after the fact</text>
+
+  <text class="h" x="560" y="46">Adaptive quality control</text>
+  <text class="r" x="560" y="68">preventive: predicts and acts earlier</text>
+  <text class="i" x="560" y="105">Real-time monitoring and prediction</text>
+  <text class="i" x="560" y="130">Simulation and traceability</text>
+  <text class="i" x="560" y="155">Feedback and preventive decisions</text>
+
+  <path class="arrow" d="M312 102 H406"/>
+
+  <rect x="10" y="205" width="700" height="55" rx="10" fill="#7A4FC2"/>
+  <text class="h" x="360" y="238">Extends inspection, SPC and root cause analysis. Does not replace them.</text>
+</svg>
