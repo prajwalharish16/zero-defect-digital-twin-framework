@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Digital twin · automotive body shop</title>
+<meta name="claude:search" content="A cinematic 3D animation of an automotive body shop: bare car bodies move through a robot welding cell, a paint booth and a vision inspection gate, while a glowing wireframe digital twin mirrors the line and an anomaly model flags a drifting weld robot. A live HUD shows takt time, output and a weld current trend. Similar to a smart factory or Industry 4.0 explainer.">
+<link rel="preconnect" href="https://fonts.gstatic.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1018;--ink:#eef2f6;--mut:#9aa8b9;--cy:#38e1ff;--warn:#ffb020;--bad:#ff5a5a;--ok:#3ee08f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#04070b;color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#stage{position:absolute;inset:0;margin:auto;overflow:hidden;background:var(--bg)}
+body.frame #stage{width:min(100vw,80vh);height:min(100vh,125vw)}
+#gl{display:block;width:100%;height:100%}
+.hud{position:absolute;pointer-events:none}
+#head{left:22px;top:20px;right:300px}
+#head h1{margin:0;font-size:clamp(22px,3vw,36px);line-height:1.05;font-weight:700;text-shadow:0 2px 18px #000}
+#head p{margin:8px 0 0;color:var(--mut);font-size:14px;text-shadow:0 1px 8px #000}
+#kpi{right:20px;top:20px;width:260px;background:rgba(7,13,21,.74);border:1px solid rgba(56,225,255,.28);border-radius:14px;padding:12px 14px;backdrop-filter:blur(8px)}
+#kpi .chip{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:rgba(62,224,143,.15);color:var(--ok);margin-bottom:8px}
+#kpi .row{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);padding:3px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+#kpi .row b{color:var(--ink);font-weight:600}
+#kpi .sp{font-size:12px;color:var(--mut);margin-top:9px}
+#spark{width:100%;height:62px;display:block;margin-top:4px}
+#alert{left:50%;bottom:118px;transform:translateX(-50%);width:min(560px,calc(100% - 40px));padding:11px 15px;border-radius:12px;font-size:14px;font-weight:600;background:rgba(40,26,4,.85);border:1px solid var(--warn);color:#ffd48a;opacity:0;transition:opacity .4s}
+#alert.red{background:rgba(48,8,8,.88);border-color:var(--bad);color:#ffb3b3}
+#cap{left:22px;bottom:24px;right:22px}
+#cap .n{font-size:13px;font-weight:700;color:var(--cy)}
+#cap .t{font-size:clamp(17px,2vw,22px);font-weight:600;max-width:720px;text-shadow:0 2px 14px #000;margin-top:3px}
+#foot{right:20px;bottom:24px;text-align:right;font-size:12px;color:#7d8aa0}
+#btns{position:absolute;right:20px;bottom:46px;display:flex;gap:8px}
+#btns button{font:600 13px Inter,system-ui,sans-serif;color:var(--ink);background:rgba(10,18,28,.8);border:1px solid rgba(255,255,255,.18);border-radius:9px;padding:9px 12px;cursor:pointer;min-height:40px}
+#btns button:focus-visible{outline:2px solid var(--cy)}
+body.rec #btns{display:none}
+#recst{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#c62828;color:#fff;font-weight:700;padding:6px 12px;border-radius:8px;display:none}
+.lbl{position:absolute;transform:translate(-50%,-100%);font-size:13px;font-weight:600;padding:4px 9px;border-radius:7px;background:rgba(6,12,20,.72);border:1px solid rgba(255,255,255,.16);white-space:nowrap;pointer-events:none}
+.lbl.tw{color:var(--cy);border-color:rgba(56,225,255,.45)}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:15px}
+@media(max-width:700px){#head{right:22px}#kpi{top:auto;bottom:170px;right:12px;width:220px}#alert{bottom:150px}}
+body.frame #head{right:22px}body.frame #kpi{top:auto;bottom:150px;width:230px}body.frame #alert{bottom:auto;top:130px}
+</style>
+<div id="stage">
+  <canvas id="gl"></canvas>
+  <div id="load">Loading the 3D body shop…</div>
+  <div id="labels" class="hud" style="inset:0"></div>
+  <div id="head" class="hud">
+    <h1>Digital twin of an automotive body shop</h1>
+    <p>Concept from my M.Sc. thesis: zero-defect manufacturing through adaptive quality control</p>
+  </div>
+  <div id="kpi" class="hud">
+    <span class="chip" id="chip">Twin in sync · 40 ms</span>
+    <div class="row">Takt time<b>56 s</b></div>
+    <div class="row">Jobs per hour<b>64</b></div>
+    <div class="row">Bodies passed today<b id="kb">0</b></div>
+    <div class="row">Spot welds today<b id="kw">0</b></div>
+    <div class="sp">Weld current, robot R2 (kA) · limit 10.2</div>
+    <canvas id="spark" width="460" height="110"></canvas>
+  </div>
+  <div id="alert" class="hud"></div>
+  <div id="cap" class="hud"><div class="n" id="capn"></div><div class="t" id="capt"></div></div>
+  <div id="btns"><button id="bcam" type="button">Free camera</button><button id="bfr" type="button">4:5 frame</button><button id="bvid" type="button">Make video</button><button id="bsave" type="button" style="display:none">Save video</button></div>
+  <div id="recst"></div>
+  <div id="foot" class="hud" title="Keys: H hides buttons, R restarts the loop">Concept visual of my M.Sc. thesis framework · synthetic data · time-lapse ×8</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+if (!window.THREE) { $('load').textContent = '3D library could not load. Reload the page.'; }
+else {
+$('load').remove();
+const stage = $('stage'), cv = $('gl');
+const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+R.setPixelRatio(Math.min(devicePixelRatio, 2));
+R.outputEncoding = THREE.sRGBEncoding;
+R.toneMapping = THREE.ACESFilmicToneMapping;
+R.toneMappingExposure = 0.85;
+R.shadowMap.enabled = true;
+R.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const S = new THREE.Scene();
+S.background = new THREE.Color(0x0a0f17);
+S.fog = new THREE.Fog(0x0a0f17, 38, 100);
+const cam = new THREE.PerspectiveCamera(40, 1, 0.1, 300);
+const ctl = new THREE.OrbitControls(cam, cv);
+ctl.enableDamping = true; ctl.maxPolarAngle = Math.PI * 0.49; ctl.minDistance = 4; ctl.maxDistance = 90;
+ctl.enabled = false;
+
+/* reflections: a small studio scene baked into an environment map */
+const pm = new THREE.PMREMGenerator(R);
+const es = new THREE.Scene(); es.background = new THREE.Color(0x0d121a);
+const lit = new THREE.MeshBasicMaterial({ color: 0xffffff }); lit.color.setScalar(4);
+for (let i = -3; i <= 3; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(5, 0.3, 1.4), lit); m.position.set(i * 7, 12, 0); es.add(m); }
+const blue = new THREE.MeshBasicMaterial({ color: 0x5a7da8 });
+const wall = new THREE.Mesh(new THREE.BoxGeometry(60, 6, 1), blue); wall.position.set(0, 5, -22); es.add(wall);
+const fl = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshBasicMaterial({ color: 0x2a3038 }));
+fl.rotation.x = -Math.PI / 2; es.add(fl);
+S.environment = pm.fromScene(es, 0.04).texture;
+
+/* lights */
+S.add(new THREE.HemisphereLight(0xb4c8e6, 0x12161d, 0.55));
+const sun = new THREE.DirectionalLight(0xfff0dc, 1.35);
+sun.position.set(-16, 30, 18); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -42, right: 42, top: 26, bottom: -26, near: 1, far: 90 });
+sun.shadow.bias = -0.0004; S.add(sun);
+const rim = new THREE.DirectionalLight(0x7cc8ff, 0.55); rim.position.set(22, 12, -26); S.add(rim);
+
+/* materials */
+const M = (c, r, m, x) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r, metalness: m }, x || {}));
+const dark = M(0x2a2e35, 0.5, 0.6), steel = M(0x8f969e, 0.32, 0.9), rail = M(0x3b414a, 0.45, 0.7);
+const yel = M(0xf2c200, 0.5, 0.1), conc = M(0x3a3f47, 0.85, 0.05);
+const cyan = new THREE.LineBasicMaterial({ color: 0x38e1ff, transparent: true, opacity: 0.85 });
+const cyanFaint = new THREE.LineBasicMaterial({ color: 0x38e1ff, transparent: true, opacity: 0.35 });
+
+function part(geo, mat, tw) {
+  if (tw) return new THREE.LineSegments(new THREE.EdgesGeometry(geo, 28), tw);
+  const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; return m;
+}
+function add(o, parent, x, y, z) { o.position.set(x || 0, y || 0, z || 0); (parent || S).add(o); return o; }
+
+/* hall */
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(170, 100), M(0x1f242b, 0.55, 0.2));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; S.add(floor);
+const grid = new THREE.GridHelper(170, 85, 0x3d4652, 0x262d37);
+grid.position.y = 0.01; grid.material.transparent = true; grid.material.opacity = 0.3; S.add(grid);
+function strip(x, z, l, w, mat) { const m = new THREE.Mesh(new THREE.PlaneGeometry(l, w), mat); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; add(m, S, x, 0.015, z); }
+strip(3, 4.5, 80, 0.14, yel); strip(3, -4.5, 80, 0.14, yel);
+strip(3, 7.2, 80, 2.2, M(0x1d3d2e, 0.7, 0));
+for (let x = -36; x <= 42; x += 12) add(part(new THREE.BoxGeometry(0.7, 14, 0.7), conc), S, x, 7, -24);
+for (let x = -36; x <= 42; x += 9) {
+  const lamp = new THREE.Mesh(new THREE.BoxGeometry(5, 0.12, 0.7), new THREE.MeshBasicMaterial({ color: 0xeaf4ff }));
+  add(lamp, S, x, 13, 3); add(lamp.clone(), S, x, 13, -9);
+}
+const back = new THREE.Mesh(new THREE.BoxGeometry(170, 16, 0.5), M(0x151b24, 0.9, 0.1));
+add(back, S, 0, 8, -32);
+for (let x = -60; x <= 60; x += 10) add(new THREE.Mesh(new THREE.PlaneGeometry(7, 3), new THREE.MeshBasicMaterial({ color: 0x31465f })), S, x, 10, -31.7);
+
+/* conveyor */
+add(part(new THREE.BoxGeometry(80, 0.3, 0.16), rail), S, 3, 0.36, 0.82);
+add(part(new THREE.BoxGeometry(80, 0.3, 0.16), rail), S, 3, 0.36, -0.82);
+const rollers = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.09, 1.5, 14), steel, 160);
+const legs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.14, 0.36, 1.8), dark, 40);
+const tmp = new THREE.Object3D();
+for (let i = 0; i < 160; i++) { tmp.position.set(-37 + i * 0.5, 0.46, 0); tmp.rotation.set(Math.PI / 2, 0, 0); tmp.updateMatrix(); rollers.setMatrixAt(i, tmp.matrix); }
+for (let i = 0; i < 40; i++) { tmp.position.set(-37 + i * 2, 0.18, 0); tmp.rotation.set(0, 0, 0); tmp.updateMatrix(); legs.setMatrixAt(i, tmp.matrix); }
+rollers.castShadow = rollers.receiveShadow = true; S.add(rollers); S.add(legs);
+/* lifts at the line entry and exit */
+[-32, 38].forEach(x => {
+  strip(x, 0, 5.4, 2.8, M(0x07090c, 0.9, 0));
+  strip(x, 1.5, 5.4, 0.18, yel); strip(x, -1.5, 5.4, 0.18, yel);
+});
+
+/* welding cell fence */
+const glassDark = M(0x1a2028, 0.4, 0.3, { transparent: true, opacity: 0.5 });
+function fence(x1, z1, x2, z2) {
+  const l = Math.hypot(x2 - x1, z2 - z1), a = Math.atan2(z2 - z1, x2 - x1);
+  const p = new THREE.Mesh(new THREE.BoxGeometry(l, 1.8, 0.04), glassDark);
+  p.rotation.y = -a; add(p, S, (x1 + x2) / 2, 1.1, (z1 + z2) / 2);
+  const t = part(new THREE.BoxGeometry(l, 0.06, 0.08), yel); t.rotation.y = -a; add(t, S, (x1 + x2) / 2, 2.02, (z1 + z2) / 2);
+  const n = Math.max(1, Math.round(l / 2));
+  for (let i = 0; i <= n; i++) add(part(new THREE.BoxGeometry(0.1, 2.05, 0.1), yel), S, x1 + (x2 - x1) * i / n, 1.02, z1 + (z2 - z1) * i / n);
+}
+fence(-21.5, 4, -10.5, 4); fence(-21.5, -4, -10.5, -4);
+fence(-21.5, -4, -21.5, -1.8); fence(-21.5, 1.8, -21.5, 4); fence(-10.5, -4, -10.5, -1.8); fence(-10.5, 1.8, -10.5, 4);
+
+/* robots */
+function robot(color, tw) {
+  const col = M(color, 0.42, 0.25);
+  const g = new THREE.Group();
+  add(part(new THREE.BoxGeometry(1.1, 0.6, 1.1), dark, tw), g, 0, 0.3, 0);
+  add(part(new THREE.CylinderGeometry(0.5, 0.56, 0.3, 28), dark, tw), g, 0, 0.75, 0);
+  const turret = add(new THREE.Group(), g, 0, 0.9, 0);
+  add(part(new THREE.CylinderGeometry(0.42, 0.46, 0.55, 28), col, tw), turret, 0, 0.28, 0);
+  const sh = add(new THREE.Group(), turret, 0.15, 0.62, 0);
+  const hub = part(new THREE.CylinderGeometry(0.26, 0.26, 0.64, 24), col, tw); hub.rotation.x = Math.PI / 2; sh.add(hub);
+  add(part(new THREE.BoxGeometry(0.3, 1.6, 0.34), col, tw), sh, 0, 0.8, 0);
+  const el = add(new THREE.Group(), sh, 0, 1.6, 0);
+  const eh = part(new THREE.CylinderGeometry(0.2, 0.2, 0.5, 20), col, tw); eh.rotation.x = Math.PI / 2; el.add(eh);
+  add(part(new THREE.BoxGeometry(1.3, 0.24, 0.26), col, tw), el, 0.65, 0, 0);
+  add(part(new THREE.BoxGeometry(0.42, 0.34, 0.38), dark, tw), el, -0.26, 0, 0);
+  const wr = add(new THREE.Group(), el, 1.32, 0, 0);
+  add(part(new THREE.SphereGeometry(0.14, 16, 12), dark, tw), wr);
+  add(part(new THREE.BoxGeometry(0.42, 0.12, 0.12), steel, tw), wr, 0.24, 0, 0);
+  add(part(new THREE.BoxGeometry(0.08, 0.36, 0.08), steel, tw), wr, 0.44, -0.14, 0);
+  const tip = add(new THREE.Object3D(), wr, 0.44, -0.34, 0);
+  return { g, turret, sh, el, wr, tip };
+}
+const welders = [[-17.6, 2.4], [-14.4, 2.4], [-17.6, -2.4], [-14.4, -2.4]].map(([x, z], i) => {
+  const r = robot(0xf08a1c); add(r.g, S, x, 0, z); r.face = z > 0 ? Math.PI / 2 : -Math.PI / 2; r.i = i; return r;
+});
+const painters = [[-1.4, 2.7], [1.4, -2.7]].map(([x, z], i) => {
+  const r = robot(0xe8ecf0); add(r.g, S, x, 0, z); r.face = z > 0 ? Math.PI / 2 : -Math.PI / 2; r.i = i; return r;
+});
+
+/* paint booth */
+const booth = new THREE.BoxGeometry(9, 4.4, 6.8);
+const bglass = M(0xa9d4f0, 0.05, 0.1, { transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide });
+add(new THREE.Mesh(booth, bglass), S, 0, 2.2, 0);
+add(new THREE.LineSegments(new THREE.EdgesGeometry(booth), new THREE.LineBasicMaterial({ color: 0xc9d3dc })), S, 0, 2.2, 0);
+const bl = new THREE.Mesh(new THREE.PlaneGeometry(7, 4.6), new THREE.MeshBasicMaterial({ color: 0xe6f6ff, side: THREE.DoubleSide }));
+bl.rotation.x = Math.PI / 2; add(bl, S, 0, 4.36, 0);
+const blight = new THREE.PointLight(0xeaf6ff, 0.9, 14); add(blight, S, 0, 3.8, 0);
+
+/* vision gate */
+const GX = 16;
+[-2, 2].forEach(z => add(part(new THREE.BoxGeometry(0.32, 3.3, 0.32), dark), S, GX, 1.65, z));
+add(part(new THREE.BoxGeometry(0.42, 0.32, 4.4), dark), S, GX, 3.36, 0);
+const led = new THREE.MeshBasicMaterial({ color: 0x38e1ff });
+[-1.82, 1.82].forEach(z => add(new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.9, 0.04), led), S, GX, 1.6, z));
+[-1, 0, 1].forEach(z => { add(part(new THREE.BoxGeometry(0.26, 0.2, 0.26), steel), S, GX, 3.1, z); });
+const scanGeo = new THREE.PlaneGeometry(3.6, 2.9);
+const scan = new THREE.Mesh(scanGeo, new THREE.MeshBasicMaterial({ color: 0x38e1ff, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+scan.rotation.y = Math.PI / 2; add(scan, S, GX, 1.6, 0);
+const scanEdge = new THREE.LineSegments(new THREE.EdgesGeometry(scanGeo), new THREE.LineBasicMaterial({ color: 0x9ff0ff }));
+scan.add(scanEdge);
+const lampMat = new THREE.MeshBasicMaterial({ color: 0x3ee08f });
+add(new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), lampMat), S, GX, 3.72, 0);
+const lampLight = new THREE.PointLight(0x3ee08f, 0.8, 6); add(lampLight, S, GX, 3.8, 0);
+
+/* car bodies (body in white on skids) */
+const sh = new THREE.Shape();
+sh.moveTo(-2.3, 0.35); sh.lineTo(-2.32, 0.82); sh.quadraticCurveTo(-2.28, 1.0, -1.9, 1.03); sh.lineTo(-1.35, 1.06);
+sh.quadraticCurveTo(-0.95, 1.44, -0.5, 1.47); sh.lineTo(0.45, 1.47); sh.quadraticCurveTo(0.85, 1.44, 1.3, 1.0);
+sh.lineTo(2.05, 0.92); sh.quadraticCurveTo(2.36, 0.86, 2.36, 0.6); sh.lineTo(2.3, 0.35); sh.lineTo(1.84, 0.35);
+sh.absarc(1.42, 0.35, 0.42, 0, Math.PI, false); sh.lineTo(-0.98, 0.35);
+sh.absarc(-1.4, 0.35, 0.42, 0, Math.PI, false); sh.lineTo(-2.3, 0.35);
+const bodyGeo = new THREE.ExtrudeGeometry(sh, { depth: 1.6, bevelEnabled: true, bevelThickness: 0.14, bevelSize: 0.1, bevelSegments: 5, curveSegments: 28 });
+bodyGeo.translate(0, 0, -0.8);
+function winShape(pts) { const s = new THREE.Shape(); s.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) s.lineTo(pts[i], pts[i + 1]); return s; }
+const fw = new THREE.Shape(); fw.moveTo(0.1, 1.1); fw.lineTo(0.1, 1.4); fw.lineTo(0.45, 1.41); fw.quadraticCurveTo(0.8, 1.38, 1.18, 1.1); fw.lineTo(0.1, 1.1);
+const rw = new THREE.Shape(); rw.moveTo(-1.2, 1.1); rw.quadraticCurveTo(-0.9, 1.38, -0.5, 1.41); rw.lineTo(-0.08, 1.4); rw.lineTo(-0.08, 1.1); rw.lineTo(-1.2, 1.1);
+const winGeo = new THREE.ExtrudeGeometry([fw, rw], { depth: 2.0, bevelEnabled: false, curveSegments: 16 });
+winGeo.translate(0, 0, -1.0);
+const glass = M(0x0a0e13, 0.08, 0.7);
+const BIW = new THREE.Color(0x8f979f), PAINT = new THREE.Color(0x5a0207);
+const N = 9, PITCH = 8, SPAN = N * PITCH, CYC = 7, MOVE = 3;
+function skid(parent) {
+  [-0.56, 0.56].forEach(z => add(part(new THREE.BoxGeometry(4.6, 0.12, 0.12), dark), parent, 0, 0.6, z));
+  [-1.8, 0, 1.8].forEach(x => add(part(new THREE.BoxGeometry(0.12, 0.12, 1.24), dark), parent, x, 0.6, 0));
+}
+const cars = [];
+for (let i = 0; i < N; i++) {
+  const g = new THREE.Group(); S.add(g);
+  skid(g);
+  const mat = new THREE.MeshPhysicalMaterial({ color: BIW.clone(), metalness: 0.9, roughness: 0.32, clearcoat: 0, clearcoatRoughness: 0.06 });
+  const body = add(part(bodyGeo, mat), g, 0, 0.42, 0);
+  add(part(winGeo, glass), body);
+  const ws = part(new THREE.BoxGeometry(0.92, 0.03, 1.5), glass); ws.rotation.z = -0.513; add(ws, body, 0.93, 1.36, 0);
+  const rs = part(new THREE.BoxGeometry(0.9, 0.03, 1.5), glass); rs.rotation.z = 0.464; add(rs, body, -0.97, 1.38, 0);
+  cars.push({ g, mat, i });
+}
+
+/* digital twin */
+const TZ = -13;
+const twin = add(new THREE.Group(), S, 0, 0, TZ);
+const plate = new THREE.Mesh(new THREE.PlaneGeometry(80, 9), new THREE.MeshBasicMaterial({ color: 0x0b3442, transparent: true, opacity: 0.45, depthWrite: false }));
+plate.rotation.x = -Math.PI / 2; add(plate, twin, 3, 0.03, 0);
+const tg = new THREE.GridHelper(80, 80, 0x38e1ff, 0x38e1ff); tg.scale.z = 9 / 80; tg.material.transparent = true; tg.material.opacity = 0.14; add(tg, twin, 3, 0.04, 0);
+add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(80, 0.3, 1.8)), cyanFaint), twin, 3, 0.4, 0);
+add(new THREE.LineSegments(new THREE.EdgesGeometry(booth), cyanFaint), twin, 0, 2.2, 0);
+add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(0.4, 3.4, 4.4)), cyan), twin, GX, 1.7, 0);
+const warnMat = cyan.clone();
+const twW = welders.map((r, i) => { const t = robot(0, i === 1 ? warnMat : cyan); add(t.g, twin, r.g.position.x, 0, r.g.position.z); return t; });
+const twP = painters.map(r => { const t = robot(0, cyan); add(t.g, twin, r.g.position.x, 0, r.g.position.z); return t; });
+const twCars = cars.map(() => { const g = new THREE.Group(); twin.add(g); add(new THREE.LineSegments(new THREE.EdgesGeometry(bodyGeo, 30), cyan), g, 0, 0.42, 0); return g; });
+/* marker over the real robot R2 */
+const ring = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.05, 10, 48), new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true }));
+ring.rotation.x = Math.PI / 2; add(ring, S, -14.4, 4.6, 2.4); ring.visible = false;
+const ring2 = ring.clone(); ring2.material = ring.material; add(ring2, twin, -14.4, 4.6, 2.4); ring2.visible = false;
+
+/* data links from line to twin */
+const links = [-16, 0, 16].map(x => {
+  const c = new THREE.QuadraticBezierCurve3(new THREE.Vector3(x, 4.6, 0), new THREE.Vector3(x, 9, TZ / 2), new THREE.Vector3(x, 4.4, TZ));
+  S.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(c.getPoints(40)), cyanFaint));
+  const dots = [0, 1, 2, 3, 4].map(() => add(new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), led), S));
+  return { c, dots };
+});
+
+/* particles: weld sparks and paint mist */
+const dot = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(0.35, 'rgba(255,255,255,.6)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+function system(n, size, op) {
+  const geo = new THREE.BufferGeometry(), pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const p = new THREE.Points(geo, new THREE.PointsMaterial({ size, map: dot, vertexColors: true, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false }));
+  p.frustumCulled = false; S.add(p);
+  const st = []; for (let i = 0; i < n; i++) st.push({ l: 0, L: 1, p: new THREE.Vector3(0, -50, 0), v: new THREE.Vector3(), c: [1, 1, 1] });
+  return { geo, pos, col, st, k: 0, n, g: 0 };
+}
+const sparks = system(700, 0.09, 1), mist = system(500, 0.55, 0.5);
+sparks.g = 9.8;
+function emit(sys, o, dir, spread, sp, life, c) {
+  const s = sys.st[sys.k]; sys.k = (sys.k + 1) % sys.n;
+  s.p.copy(o); s.l = s.L = life * (0.6 + Math.random() * 0.6); s.c = c;
+  s.v.set(dir.x + (Math.random() - 0.5) * spread, dir.y + (Math.random() - 0.5) * spread, dir.z + (Math.random() - 0.5) * spread).multiplyScalar(sp);
+}
+function step(sys, dt) {
+  for (let i = 0; i < sys.n; i++) {
+    const s = sys.st[i];
+    if (s.l > 0) { s.l -= dt; s.v.y -= sys.g * dt; s.p.addScaledVector(s.v, dt); if (s.p.y < 0.05) { s.p.y = 0.05; s.v.y *= -0.3; s.v.x *= 0.6; s.v.z *= 0.6; } }
+    const f = s.l > 0 ? s.l / s.L : 0;
+    sys.pos[i * 3] = s.p.x; sys.pos[i * 3 + 1] = s.l > 0 ? s.p.y : -50; sys.pos[i * 3 + 2] = s.p.z;
+    sys.col[i * 3] = s.c[0] * f; sys.col[i * 3 + 1] = s.c[1] * f; sys.col[i * 3 + 2] = s.c[2] * f;
+  }
+  sys.geo.attributes.position.needsUpdate = true; sys.geo.attributes.color.needsUpdate = true;
+}
+const flash = [new THREE.PointLight(0xffb066, 0, 7), new THREE.PointLight(0xffb066, 0, 7)];
+add(flash[0], S, -16, 1.6, 1.4); add(flash[1], S, -16, 1.6, -1.4);
+
+/* HUD: labels, captions, sparkline */
+const labelBox = $('labels');
+const labels = [['Body welding', -16, 4.8, 0], ['Paint booth', 0, 5.1, 0], ['Vision gate', GX, 4.4, 0], ['Digital twin', -27, 3.2, TZ, 'tw'], ['Robot R2', -14.4, 5.4, 2.4]].map(([t, x, y, z, c]) => {
+  const d = document.createElement('div'); d.className = 'lbl' + (c ? ' ' + c : ''); d.textContent = t; labelBox.appendChild(d);
+  return { d, v: new THREE.Vector3(x, y, z) };
+});
+const shots = [
+  { d: 9, p0: [-36, 17, 27], p1: [-14, 15, 29], a0: [-8, 0, -5], a1: [4, 0, -5], n: 'M.Sc. thesis framework · Part 1: real-time data', t: 'The physical line in front, its digital twin behind: every body, robot and signal mirrored live.' },
+  { d: 8, p0: [-23, 3.4, 7.5], p1: [-12.5, 2.8, 7], a0: [-16, 1.3, 0], a1: [-15.5, 1.2, 0], n: '1 · Body welding', t: 'Robots place spot welds while each body in white is indexed through the cell.' },
+  { d: 6, p0: [-6, 3, 8], p1: [5, 3.4, 8], a0: [-0.5, 1.4, 0], a1: [0.5, 1.4, 0], n: '2 · Paint', t: 'Bodies get their colour coat inside the booth; the twin logs every pass.' },
+  { d: 7, p0: [22, 3.2, 6.5], p1: [12, 3.6, 7.5], a0: [16, 1.3, 0], a1: [16, 1.2, 0], n: '3 · Vision gate', t: 'Cameras scan every body for gap, flush and weld defects before it leaves the shop.' },
+  { d: 10, p0: [-28, 12, -30], p1: [-4, 13, -31], a0: [-14, 1.5, -7], a1: [-10, 1.5, -7], n: 'Part 2 + 3: predictive quality, adaptive control', t: 'The twin sees weld robot R2 drifting, warns early and holds the next body before a defect leaves the shop.' }
+];
+const LOOP = shots.reduce((a, s) => a + s.d, 0);
+let si = -1;
+const spark = $('spark'), sc = spark.getContext('2d'), series = [];
+let sAcc = 0;
+function drawSpark(val, state) {
+  series.push(val); if (series.length > 90) series.shift();
+  const W = spark.width, H = spark.height, lo = 8.6, hi = 10.8, y = v => H - (v - lo) / (hi - lo) * H;
+  sc.clearRect(0, 0, W, H);
+  sc.fillStyle = 'rgba(62,224,143,.08)'; sc.fillRect(0, y(10.2), W, y(9.0) - y(10.2));
+  sc.strokeStyle = 'rgba(255,90,90,.7)'; sc.setLineDash([6, 6]); sc.beginPath(); sc.moveTo(0, y(10.2)); sc.lineTo(W, y(10.2)); sc.stroke(); sc.setLineDash([]);
+  sc.lineWidth = 3; sc.strokeStyle = state === 2 ? '#ff5a5a' : state === 1 ? '#ffb020' : '#38e1ff';
+  sc.beginPath(); series.forEach((v, i) => { const X = i / 89 * W; i ? sc.lineTo(X, y(v)) : sc.moveTo(X, y(v)); }); sc.stroke();
+}
+
+/* controls */
+let free = false;
+$('bcam').onclick = () => { free = !free; ctl.enabled = free; $('bcam').textContent = free ? 'Cinematic' : 'Free camera'; if (free) ctl.target.copy(look); };
+$('bfr').onclick = () => { document.body.classList.toggle('frame'); $('bfr').textContent = document.body.classList.contains('frame') ? 'Full view' : '4:5 frame'; };
+addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (k === 'h') document.body.classList.toggle('rec'); if (k === 'r') { T = 0; welds = 118400; series.length = 0; si = -1; } });
+
+/* video recorder: draws the 3D view and the HUD into one 1080x1350 canvas */
+let recOn = false, recMR = null, recChunks = [], recType = '';
+const VW = 1080, VH = 1350, comp = document.createElement('canvas'); comp.width = VW; comp.height = VH;
+const cx = comp.getContext('2d');
+function wrap(t, x, y, maxW, lh) {
+  const words = t.split(' '); let line = '', yy = y;
+  for (const w of words) { const test = line ? line + ' ' + w : w; if (cx.measureText(test).width > maxW && line) { cx.fillText(line, x, yy); line = w; yy += lh; } else line = test; }
+  if (line) cx.fillText(line, x, yy); return yy;
+}
+function composite() {
+  cx.drawImage(cv, 0, 0, VW, VH);
+  let g = cx.createLinearGradient(0, 0, 0, 330); g.addColorStop(0, 'rgba(3,6,10,.78)'); g.addColorStop(1, 'rgba(3,6,10,0)'); cx.fillStyle = g; cx.fillRect(0, 0, VW, 330);
+  g = cx.createLinearGradient(0, VH - 380, 0, VH); g.addColorStop(0, 'rgba(3,6,10,0)'); g.addColorStop(1, 'rgba(3,6,10,.85)'); cx.fillStyle = g; cx.fillRect(0, VH - 380, VW, 380);
+  cx.textBaseline = 'alphabetic';
+  /* labels */
+  labels.forEach((lb, j) => {
+    if (lb.d.style.display === 'none') return;
+    const v = lb.v.clone().project(cam), x = (v.x + 1) / 2 * VW, y = (1 - v.y) / 2 * VH;
+    cx.font = '600 22px Inter, sans-serif'; const w = cx.measureText(lb.d.textContent).width + 22;
+    cx.fillStyle = 'rgba(6,12,20,.78)'; cx.strokeStyle = j === 3 ? 'rgba(56,225,255,.6)' : 'rgba(255,255,255,.25)';
+    cx.beginPath(); cx.roundRect(x - w / 2, y - 38, w, 36, 8); cx.fill(); cx.stroke();
+    cx.fillStyle = j === 3 ? '#38e1ff' : j === 4 ? lb.d.style.color : '#eef2f6'; cx.textAlign = 'center'; cx.fillText(lb.d.textContent, x, y - 13);
+  });
+  cx.textAlign = 'left';
+  cx.fillStyle = '#ffffff'; cx.font = '700 50px Inter, sans-serif';
+  let y = wrap('Digital twin of an automotive body shop', 56, 96, 968, 58);
+  cx.fillStyle = '#a9b6c6'; cx.font = '400 27px Inter, sans-serif';
+  wrap($('head').querySelector('p').textContent, 56, y + 46, 968, 34);
+  /* KPI panel */
+  const px = 640, py = 230, pw = 384, ph = 300;
+  cx.fillStyle = 'rgba(7,13,21,.8)'; cx.strokeStyle = 'rgba(56,225,255,.35)'; cx.lineWidth = 2;
+  cx.beginPath(); cx.roundRect(px, py, pw, ph, 16); cx.fill(); cx.stroke();
+  const chip = $('chip'); cx.font = '700 19px Inter, sans-serif'; const cw = cx.measureText(chip.textContent).width + 24;
+  cx.fillStyle = chip.style.background || 'rgba(62,224,143,.15)'; cx.beginPath(); cx.roundRect(px + 18, py + 16, cw, 32, 16); cx.fill();
+  cx.fillStyle = chip.style.color || '#3ee08f'; cx.fillText(chip.textContent, px + 30, py + 39);
+  const rows = [['Takt time', '56 s'], ['Jobs per hour', '64'], ['Bodies passed today', $('kb').textContent], ['Spot welds today', $('kw').textContent]];
+  rows.forEach(([a, b], i) => { const yy = py + 84 + i * 34; cx.font = '400 20px Inter, sans-serif'; cx.fillStyle = '#9aa8b9'; cx.fillText(a, px + 18, yy); cx.font = '600 20px Inter, sans-serif'; cx.fillStyle = '#eef2f6'; cx.textAlign = 'right'; cx.fillText(b, px + pw - 18, yy); cx.textAlign = 'left'; });
+  cx.font = '400 17px Inter, sans-serif'; cx.fillStyle = '#9aa8b9'; cx.fillText('Weld current, robot R2 (kA) · limit 10.2', px + 18, py + 222);
+  cx.drawImage(spark, px + 18, py + 232, pw - 36, 56);
+  /* alert */
+  const al = $('alert');
+  if (+al.style.opacity > 0) {
+    const red = al.classList.contains('red');
+    cx.fillStyle = red ? 'rgba(48,8,8,.9)' : 'rgba(40,26,4,.9)'; cx.strokeStyle = red ? '#ff5a5a' : '#ffb020';
+    cx.beginPath(); cx.roundRect(56, VH - 410, 968, 92, 14); cx.fill(); cx.stroke();
+    cx.fillStyle = red ? '#ffb3b3' : '#ffd48a'; cx.font = '600 24px Inter, sans-serif'; wrap(al.textContent, 78, VH - 372, 924, 32);
+  }
+  /* caption */
+  cx.fillStyle = '#38e1ff'; cx.font = '700 24px Inter, sans-serif'; cx.fillText($('capn').textContent, 56, VH - 250);
+  cx.fillStyle = '#ffffff'; cx.font = '600 33px Inter, sans-serif'; wrap($('capt').textContent, 56, VH - 205, 968, 42);
+  cx.fillStyle = '#7d8aa0'; cx.font = '400 18px Inter, sans-serif'; cx.fillText($('foot').textContent, 56, VH - 36);
+}
+function startRec() {
+  if (recOn || !window.MediaRecorder) return;
+  recType = ['video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+  recOn = true; free = false; ctl.enabled = false;
+  R.setPixelRatio(1); R.setSize(VW, VH, false); cam.aspect = VW / VH; cam.fov = 52; cam.updateProjectionMatrix();
+  document.body.classList.add('frame', 'rec');
+  T = 0; welds = 118400; series.length = 0; si = -1;
+  recChunks = [];
+  recMR = new MediaRecorder(comp.captureStream(30), { mimeType: recType, videoBitsPerSecond: 10000000 });
+  recMR.ondataavailable = e => { if (e.data.size) recChunks.push(e.data); };
+  recMR.onstop = () => {
+    const blob = new Blob(recChunks, { type: recType || 'video/webm' });
+    window.__video = blob;
+    const name = 'digital-twin-body-shop.' + (recType.includes('mp4') ? 'mp4' : 'webm');
+    $('recst').textContent = 'Video ready (' + (blob.size / 1e6).toFixed(1) + ' MB). Click Save video.';
+    $('bsave').style.display = 'inline-block';
+    $('bsave').onclick = async () => {
+      const dl = window.claude ? await window.claude.use('downloads') : null;
+      if (!dl) { $('recst').textContent = 'Saving is not available in this view.'; return; }
+      try { await dl.save({ filename: name, data: blob }); $('recst').textContent = 'Saved: ' + name; }
+      catch (err) { $('recst').textContent = 'Not saved (' + (err && err.code || 'error') + '). Click Save video to try again.'; }
+    };
+    document.body.classList.remove('rec'); recOn = false; R.setPixelRatio(Math.min(devicePixelRatio, 2)); size();
+  };
+  recMR.start(1000);
+  $('recst').style.display = 'block';
+}
+$('bvid').onclick = startRec;
+function size() { if (recOn) return; const w = stage.clientWidth, h = stage.clientHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.fov = w / h < 1 ? 58 : 40; cam.updateProjectionMatrix(); }
+const ro = new ResizeObserver(size); ro.observe(stage); size();
+
+/* animation */
+const ease = x => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
+const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+const look = new THREE.Vector3(), wp = new THREE.Vector3(), cpos = new THREE.Vector3();
+const toCar = new THREE.Vector3();
+let last = performance.now(), T = 0, welds = 118400;
+function pose(r, t, w, yawAmp, sh0, sh1, el0, el1, sp) {
+  const k = r.i * 1.7;
+  r.turret.rotation.y = r.face + w * yawAmp * Math.sin(t * sp + k);
+  r.sh.rotation.z = THREE.MathUtils.lerp(sh0, sh1 + 0.1 * Math.sin(t * sp * 1.3 + k), w);
+  r.el.rotation.z = THREE.MathUtils.lerp(el0, el1 + 0.18 * Math.sin(t * sp * 1.1 + k), w);
+  r.wr.rotation.z = THREE.MathUtils.lerp(-0.2, -0.45 + 0.15 * Math.sin(t * sp * 2 + k), w);
+}
+function copyPose(a, b) { b.turret.rotation.y = a.turret.rotation.y; b.sh.rotation.z = a.sh.rotation.z; b.el.rotation.z = a.el.rotation.z; b.wr.rotation.z = a.wr.rotation.z; }
+
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
+  const c = Math.floor(T / CYC), ph = T - c * CYC, mv = ph < MOVE, f = mv ? ease(ph / MOVE) : 1, dw = mv ? 0 : (ph - MOVE) / (CYC - MOVE);
+  const w = mv ? 0 : ease(Math.min(1, dw * 4)) * ease(Math.min(1, (1 - dw) * 4));
+  const L = T % LOOP, drift = L > LOOP - 13, dv = drift ? (L - (LOOP - 13)) : 0;
+
+  /* bodies */
+  cars.forEach((car, i) => {
+    const raw = i * PITCH + (c + f) * PITCH;
+    const x = (((raw % SPAN) + SPAN) % SPAN) - 32;
+    let y = 0;
+    if (x > 34) y = -2.7 * Math.min(1, (x - 34) / 5);
+    if (x < -31.9 && !mv) y = -2.7 * (1 - ease(Math.min(1, dw * 1.5)));
+    car.g.position.set(x, y, 0);
+    let p = x < -0.5 ? 0 : x > 0.5 ? 1 : (mv ? 0 : ease(dw));
+    car.mat.color.copy(BIW).lerp(PAINT, p);
+    car.mat.metalness = 0.9 - 0.45 * p; car.mat.roughness = 0.32 - 0.12 * p; car.mat.clearcoat = p;
+    twCars[i].position.set(x, y, 0); twCars[i].visible = y > -1.5;
+  });
+
+  /* welding */
+  welders.forEach((r, i) => {
+    pose(r, T, w, 0.3, 0.15, -0.72, -1.0, -0.62, 1.8);
+    if (i === 1 && drift) r.turret.rotation.y += 0.02 * Math.sin(T * 40) * Math.min(1, dv / 6);
+    copyPose(r, twW[i]);
+    if (w > 0.75 && Math.random() < 0.85) {
+      r.tip.getWorldPosition(wp);
+      for (let k = 0; k < 6; k++) emit(sparks, wp, { x: 0, y: 0.5, z: 0 }, 2.2, 3.2, 0.6, [1, 0.72, 0.32]);
+    }
+  });
+  const fl = w > 0.75 ? 2.5 + Math.random() * 3.5 : 0; flash[0].intensity = fl; flash[1].intensity = w > 0.75 ? 2.5 + Math.random() * 3.5 : 0;
+  welds += dt * w * 26;
+
+  /* painting */
+  painters.forEach((r, i) => {
+    pose(r, T, w, 0.55, 0.15, -0.55, -1.0, -0.42, 1.1);
+    copyPose(r, twP[i]);
+    if (w > 0.6) {
+      r.tip.getWorldPosition(wp);
+      toCar.set(-wp.x * 0.2, 1.2 - wp.y, -wp.z).normalize();
+      for (let k = 0; k < 3; k++) emit(mist, wp, toCar, 0.5, 1.6, 0.9, [0.55, 0.06, 0.08]);
+    }
+  });
+
+  /* vision gate */
+  scan.visible = !mv;
+  scan.position.x = GX - 2.5 + 5 * dw;
+  const bad = drift && dv > 8;
+  lampMat.color.setHex(bad ? 0xff5a5a : drift ? 0xffb020 : 0x3ee08f); lampLight.color.copy(lampMat.color);
+
+  /* twin alert */
+  warnMat.color.setHex(bad ? 0xff5a5a : drift ? 0xffb020 : 0x38e1ff);
+  ring.visible = ring2.visible = drift;
+  ring.material.color.copy(warnMat.color); ring.material.opacity = 0.55 + 0.45 * Math.sin(T * 6);
+  ring.scale.setScalar(1 + 0.15 * Math.sin(T * 6)); ring2.scale.copy(ring.scale);
+  const al = $('alert');
+  al.style.opacity = drift ? 1 : 0;
+  al.className = 'hud' + (bad ? ' red' : '');
+  al.textContent = bad ? 'Limit reached · twin holds the next body at the vision gate for weld re-check and calls maintenance for R2.'
+    : 'Anomaly model: weld current on robot R2 trending up. Predicted out of limit in about 4 bodies.';
+  $('chip').textContent = bad ? 'Twin alert · R2 out of limit' : drift ? 'Twin warning · R2 drift' : 'Twin in sync · 40 ms';
+  $('chip').style.color = bad ? '#ff5a5a' : drift ? '#ffb020' : '#3ee08f';
+  $('chip').style.background = bad ? 'rgba(255,90,90,.15)' : drift ? 'rgba(255,176,32,.15)' : 'rgba(62,224,143,.15)';
+
+  /* data links */
+  links.forEach((lk, j) => lk.dots.forEach((d, k) => d.position.copy(lk.c.getPoint((T * 0.32 + k / 5 + j * 0.13) % 1))));
+
+  step(sparks, dt); step(mist, dt);
+
+  /* KPIs + sparkline */
+  $('kb').textContent = (1840 + c).toLocaleString('en-US');
+  $('kw').textContent = Math.round(welds).toLocaleString('en-US');
+  sAcc += dt;
+  if (sAcc > 0.12) { sAcc = 0; const v = 9.6 + (Math.random() - 0.5) * 0.3 + dv * 0.065; drawSpark(v, bad ? 2 : drift ? 1 : 0); }
+
+  /* camera */
+  let acc = 0, idx = 0; while (idx < shots.length - 1 && L >= acc + shots[idx].d) { acc += shots[idx].d; idx++; }
+  const s = shots[idx], u = ease((L - acc) / s.d);
+  if (idx !== si) { si = idx; $('capn').textContent = s.n; $('capt').textContent = s.t; }
+  if (free) ctl.update();
+  else { cpos.copy(V(s.p0)).lerp(V(s.p1), u); look.copy(V(s.a0)).lerp(V(s.a1), u); cam.position.copy(cpos); cam.lookAt(look); }
+
+  /* labels */
+  const W = stage.clientWidth, H = stage.clientHeight;
+  labels.forEach((lb, j) => {
+    const v = lb.v.clone().project(cam);
+    const show = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && (j !== 4 || drift);
+    lb.d.style.display = show ? 'block' : 'none';
+    if (show) { lb.d.style.left = ((v.x + 1) / 2 * W) + 'px'; lb.d.style.top = ((1 - v.y) / 2 * H) + 'px'; }
+  });
+  labels[4].d.style.color = bad ? '#ff8a8a' : '#ffd48a';
+
+  R.render(S, cam);
+  if (recOn) { composite(); $('recst').textContent = 'Recording video… ' + Math.min(LOOP, Math.floor(T)) + ' / ' + LOOP + ' s'; if (T >= LOOP + 0.3 && recMR.state === 'recording') recMR.stop(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+}
+</script>
+</body>
+</html>
